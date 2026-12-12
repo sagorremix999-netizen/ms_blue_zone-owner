@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ms_blue_zone — Master Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Firebase Compat SDK v10.12.2 -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0d0d10;
+      --surface: #15151a;
+      --surface-2: #1e1e26;
+      --border: #2a2a35;
+      --text: #f3f3f7;
+      --muted: #9a9aa8;
+      --blue: #2563eb;
+      --blue-light: #3b82f6;
+      --red: #e60023;
+      --chamfer: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      --chamfer-sm: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 45-degree Chamfered Cut-Corner Utilities */
+    .chamfer {
+      clip-path: var(--chamfer);
+    }
+    .chamfer-sm {
+      clip-path: var(--chamfer-sm);
+    }
+
+    .card-surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      clip-path: var(--chamfer);
+    }
+
+    .card-surface-2 {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      clip-path: var(--chamfer-sm);
+    }
+
+    .input-dark {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.875rem;
+      outline: none;
+      clip-path: var(--chamfer-sm);
+      transition: border-color 0.15s ease;
+    }
+    .input-dark:focus {
+      border-color: var(--blue-light);
+    }
+
+    .btn-blue {
+      background: linear-gradient(135deg, var(--blue), var(--blue-light));
+      color: #fff;
+      font-weight: 600;
+      clip-path: var(--chamfer-sm);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn-blue:active { transform: scale(0.98); }
+
+    .btn-red {
+      background: var(--red);
+      color: #fff;
+      font-weight: 600;
+      clip-path: var(--chamfer-sm);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn-red:active { transform: scale(0.98); }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      clip-path: var(--chamfer-sm);
+      transition: background 0.15s ease;
+    }
+    .btn-ghost:hover { background: #282834; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.2s ease forwards;
+    }
+  </style>
+</head>
+<body class="pb-24">
+
+  <!-- ==================== DEMO MODE BANNER ==================== -->
+  <div id="demoBanner" class="hidden sticky top-0 z-50 bg-blue-600/95 backdrop-blur-md text-white px-3 py-2 flex items-center justify-between gap-2 text-xs font-semibold border-b border-blue-400/40">
+    <div class="flex items-center gap-2">
+      <span class="inline-block w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+      <span>DEMO MODE (Preview Only)</span>
+    </div>
+    <button onclick="switchToLiveLogin()" class="bg-black/30 hover:bg-black/50 px-2.5 py-1 chamfer-sm text-[11px] font-bold tracking-wide">
+      Switch to Live Login
+    </button>
+  </div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <section id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md card-surface p-6 animate-fade">
+      <!-- Brand Header -->
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-11 h-11 btn-blue flex items-center justify-center text-lg font-extrabold tracking-tighter shadow-lg shadow-blue-600/30">
+          MB
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-white">ms_blue_zone</h1>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-blue-600/20 text-blue-400 border border-blue-500/30 chamfer-sm">
+              Master Owner Hub
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-xs text-[#9a9aa8] mb-5 leading-relaxed">
+        Central command center for all your websites, apps, bots, and <span class="text-[#e60023] font-semibold">MS AI Zone</span> collab permissions.
+      </p>
+
+      <!-- Firebase Owner Login Form -->
+      <form id="loginForm" onsubmit="handleOwnerLogin(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-[#9a9aa8] mb-1.5">Owner Email</label>
+          <input type="email" id="loginEmail" required placeholder="owner@msbluezone.com" class="input-dark" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#9a9aa8] mb-1.5">Password</label>
+          <input type="password" id="loginPass" required placeholder="••••••••" class="input-dark" />
+        </div>
+
+        <div id="loginError" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 p-2.5 chamfer-sm"></div>
+
+        <button type="submit" id="signInBtn" class="w-full py-3 btn-blue text-sm tracking-wide flex items-center justify-center gap-2">
+          <span>Sign In to Master Hub</span>
+        </button>
+      </form>
+
+      <div class="relative my-5 text-center">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-[#2a2a35]"></div></div>
+        <span class="relative bg-[#15151a] px-3 text-[11px] uppercase tracking-wider text-[#9a9aa8]">Or test instantly</span>
+      </div>
+
+      <!-- Instant Preview Button -->
+      <button onclick="enterDemoMode()" class="w-full py-3 btn-ghost text-sm text-blue-400 border-blue-500/40 hover:border-blue-400 flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+        <span>Live UI Preview (Demo Mode)</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="appShell" class="hidden max-w-2xl mx-auto">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-40 bg-[#0d0d10]/95 backdrop-blur-md border-b border-[#2a2a35] px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 btn-blue flex items-center justify-center text-sm font-extrabold">MB</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-extrabold text-white leading-none">ms_blue_zone</h1>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 bg-blue-600/20 text-blue-400 border border-blue-500/40 chamfer-sm">MASTER OWNER</span>
+          </div>
+          <p id="headerStatus" class="text-[11px] text-[#9a9aa8] mt-0.5">Connected to Firebase Live</p>
+        </div>
+      </div>
+      <button onclick="handleLogout()" class="btn-ghost px-3 py-1.5 text-xs text-red-400 border-red-500/30 hover:bg-red-500/10">
+        Logout
+      </button>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="p-4 space-y-5">
+
+      <!-- ==================== TAB 1: HUB (COMMAND CENTER) ==================== -->
+      <section id="tab-hub" class="tab-view space-y-5 animate-fade">
+        <!-- 2x2 Stats Grid -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="card-surface p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#9a9aa8]">Connected Projects</div>
+            <div id="statProjects" class="text-2xl font-extrabold text-blue-400 mt-1">0</div>
+          </div>
+          <div class="card-surface p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#9a9aa8]">MS AI Zone Posts</div>
+            <div id="statPosts" class="text-2xl font-extrabold text-[#e60023] mt-1">0</div>
+          </div>
+          <div class="card-surface p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#9a9aa8]">Total Likes</div>
+            <div id="statLikes" class="text-2xl font-extrabold text-white mt-1">0</div>
+          </div>
+          <div class="card-surface p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#9a9aa8]">Active Collab Admins</div>
+            <div id="statAdmins" class="text-2xl font-extrabold text-emerald-400 mt-1">0</div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card-surface p-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#9a9aa8] mb-3">Quick Actions</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button onclick="switchTab('projects')" class="btn-blue py-2.5 px-3 text-xs flex items-center justify-center gap-1.5">
+              <span>+ Add New Project</span>
+            </button>
+            <button onclick="switchTab('aizone'); switchAiSubTab('new');" class="btn-red py-2.5 px-3 text-xs flex items-center justify-center gap-1.5">
+              <span>+ Publish to MS AI Zone</span>
+            </button>
+            <button onclick="switchTab('admins')" class="btn-ghost py-2.5 px-3 text-xs flex items-center justify-center gap-1.5">
+              <span>Manage Collab Access</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Launch / Live Ecosystem -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[#9a9aa8]">Quick Launch Ecosystem</h2>
+            <button onclick="switchTab('projects')" class="text-xs text-blue-400 font-semibold">View All &rarr;</button>
+          </div>
+          <div id="hubQuickLaunch" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: PROJECTS (CENTRAL DIRECTORY) ==================== -->
+      <section id="tab-projects" class="tab-view hidden space-y-5 animate-fade">
+        <!-- Add Project Form -->
+        <div class="card-surface p-4">
+          <h2 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 bg-blue-500 inline-block"></span>
+            Add Project to ms_blue_zone
+          </h2>
+          <form id="addProjectForm" onsubmit="handleAddProject(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">Project Name</label>
+                <input type="text" id="projName" required placeholder="e.g. Reels Downloader Bot" class="input-dark" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">Type</label>
+                <select id="projType" class="input-dark">
+                  <option value="Website">Website</option>
+                  <option value="App">App</option>
+                  <option value="Bot">Bot</option>
+                  <option value="Automation">Automation</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">Live URL</label>
+                <input type="url" id="projUrl" required placeholder="https://..." class="input-dark" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">Status</label>
+                <select id="projStatus" class="input-dark">
+                  <option value="Live">Live</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Private">Private</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 btn-blue text-xs uppercase tracking-wider">
+              Save Project to Hub
+            </button>
+          </form>
+        </div>
+
+        <!-- Projects List -->
+        <div class="space-y-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#9a9aa8]">All Connected Projects</h2>
+          <div id="projectsList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: AI ZONE (DIRECT CONTROL) ==================== -->
+      <section id="tab-aizone" class="tab-view hidden space-y-4 animate-fade">
+        <!-- Sub-tabs -->
+        <div class="grid grid-cols-2 gap-2 p-1 card-surface">
+          <button id="subTabNewBtn" onclick="switchAiSubTab('new')" class="py-2 text-xs font-bold btn-red">
+            + New Post
+          </button>
+          <button id="subTabManageBtn" onclick="switchAiSubTab('manage')" class="py-2 text-xs font-bold text-[#9a9aa8] hover:text-white chamfer-sm">
+            Manage Posts &amp; Comments
+          </button>
+        </div>
+
+        <!-- Sub-tab A: New Post -->
+        <div id="aiSubNew" class="card-surface p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Publish to <span class="text-[#e60023]">MS AI Zone</span></h2>
+            <span class="text-[10px] px-2 py-0.5 bg-red-600/20 text-red-400 border border-red-500/30 chamfer-sm font-bold">LIVE SYNC</span>
+          </div>
+
+          <form id="newPostForm" onsubmit="handlePublishPost(event)" class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">Post Title</label>
+              <input type="text" id="postTitle" required placeholder="e.g. Cinematic Neon Cyber Portrait" class="input-dark" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">Image URL</label>
+              <input type="url" id="postImgUrl" required placeholder="https://..." oninput="updateImagePreview(this.value)" class="input-dark" />
+              <!-- Live Thumbnail Preview -->
+              <div id="imgPreviewWrap" class="hidden mt-2 p-2 bg-[#0d0d10] border border-[#2a2a35] chamfer-sm flex items-center gap-3">
+                <img id="imgPreview" src="" alt="Preview" class="w-16 h-16 object-cover bg-[#1e1e26] chamfer-sm" onerror="this.src='https://placehold.co/120x120/1e1e26/9a9aa8?text=Invalid'" />
+                <div class="text-[11px] text-[#9a9aa8]">Live thumbnail preview loaded</div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">Category</label>
+              <select id="postCategory" class="input-dark">
+                <option value="girls">For Girls</option>
+                <option value="boys">For Boys</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">AI Prompt</label>
+              <textarea id="postPrompt" rows="4" required placeholder="Paste the full AI image generation prompt..." class="input-dark"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">Usage Tip (Optional)</label>
+              <input type="text" id="postTip" placeholder="e.g. Upload a clear front-facing photo in Gemini." class="input-dark" />
+            </div>
+
+            <div class="flex items-center gap-5 pt-1 text-xs text-[#f3f3f7]">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="postNew" checked class="accent-red-600 w-4 h-4" />
+                <span>NEW Badge</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="postTrend" class="accent-red-600 w-4 h-4" />
+                <span>Trending Badge</span>
+              </label>
+            </div>
+
+            <button type="submit" class="w-full py-3 btn-red text-xs uppercase tracking-wider">
+              Publish Directly to MS AI Zone
+            </button>
+          </form>
+        </div>
+
+        <!-- Sub-tab B: Manage Posts & Comments -->
+        <div id="aiSubManage" class="hidden space-y-3">
+          <div id="managePostsList" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: ADMINS (COLLAB ACCESS) ==================== -->
+      <section id="tab-admins" class="tab-view hidden space-y-5 animate-fade">
+        <!-- Master Owner Card -->
+        <div class="card-surface p-4 border-blue-500/40">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">ms_blue_zone — Master Owner</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 bg-blue-600 text-white chamfer-sm">FULL ACCESS</span>
+          </div>
+          <p class="text-[11px] text-[#9a9aa8] break-all font-mono mt-1">UID: iIAqxTFXVIesTYl9XfB9ywtoZIE3</p>
+        </div>
+
+        <!-- Add Collab Admin Form -->
+        <div class="card-surface p-4">
+          <h2 class="text-sm font-bold text-white mb-1">Grant Collab Admin Access</h2>
+          <p class="text-[11px] text-[#9a9aa8] mb-3">Collab admins can only post &amp; reply on <span class="text-[#e60023] font-semibold">MS AI Zone</span>. They cannot delete posts or enter Master Hub.</p>
+
+          <form id="addAdminForm" onsubmit="handleAddAdmin(event)" class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">Firebase User UID</label>
+              <input type="text" id="adminUid" required placeholder="Paste collab user's Firebase UID" class="input-dark font-mono text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">Admin Name / Label</label>
+              <input type="text" id="adminLabel" required placeholder="e.g. Rahul (Prompt Editor)" class="input-dark" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-[#9a9aa8] mb-1">Permission Scope</label>
+              <input type="text" id="adminScope" value="ms_ai_zone: Post & Reply Only" readonly class="input-dark text-emerald-400 opacity-90" />
+            </div>
+            <button type="submit" class="w-full py-2.5 btn-blue text-xs uppercase tracking-wider">
+              Grant Collab Access
+            </button>
+          </form>
+        </div>
+
+        <!-- Active Collab Admins List -->
+        <div class="space-y-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#9a9aa8]">Active Collab Admins</h2>
+          <div id="adminsList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+    <nav class="fixed bottom-0 left-0 right-0 z-50 bg-[#15151a]/95 backdrop-blur-md border-t border-[#2a2a35]">
+      <div class="max-w-2xl mx-auto grid grid-cols-4">
+        <button onclick="switchTab('hub')" id="nav-hub" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-blue-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          <span class="text-[10px] font-bold">Hub</span>
+        </button>
+        <button onclick="switchTab('projects')" id="nav-projects" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[#9a9aa8]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+          <span class="text-[10px] font-bold">Projects</span>
+        </button>
+        <button onclick="switchTab('aizone')" id="nav-aizone" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[#9a9aa8]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span class="text-[10px] font-bold">AI Zone</span>
+        </button>
+        <button onclick="switchTab('admins')" id="nav-admins" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[#9a9aa8]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <span class="text-[10px] font-bold">Admins</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRM MODAL (NO alert/confirm) ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs card-surface p-5 space-y-4 animate-fade">
+      <h3 id="confirmTitle" class="text-sm font-bold text-white">Confirm Action</h3>
+      <p id="confirmMessage" class="text-xs text-[#9a9aa8] leading-relaxed">Are you sure?</p>
+      <div class="flex gap-2.5">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2 btn-ghost text-xs">Cancel</button>
+        <button id="confirmActionBtn" class="flex-1 py-2 btn-red text-xs">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 text-xs font-bold text-white bg-blue-600 shadow-lg chamfer-sm whitespace-nowrap"></div>
+
+  <script>
+    // ==================== FIREBASE INITIALIZATION ====================
+    const OWNER_UID = "iIAqxTFXVIesTYl9XfB9ywtoZIE3";
+    const firebaseConfig = {
+      apiKey: "AIzaSyCwQKiFLmfmclaYQh3ytb47-mnYR-3xnp8",
+      authDomain: "ms-ai-zone.firebaseapp.com",
+      databaseURL: "https://ms-ai-zone-default-rtdb.firebaseio.com",
+      projectId: "ms-ai-zone",
+      storageBucket: "ms-ai-zone.firebasestorage.app",
+      messagingSenderId: "791154498172",
+      appId: "1:791154498172:web:7f282cae35ffd5b40387f9",
+      measurementId: "G-YH3QLFMW73"
+    };
+
+    let db = null;
+    let auth = null;
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      auth = firebase.auth();
+    } catch (err) {
+      console.error("Firebase init error:", err);
+    }
+
+    // ==================== APPLICATION STATE ====================
+    let isDemoMode = false;
+    let liveListenersAttached = false;
+    let confirmCallback = null;
+
+    let state = {
+      projects: {},
+      posts: {},
+      admins: {}
+    };
+
+    // Pre-listed flagship site
+    const CORE_PROJECT = {
+      id: "core_ms_ai_zone",
+      name: "MS AI Zone",
+      type: "Website",
+      url: "https://sagorremix999-netizen.github.io/ms-ai-zone/",
+      status: "Live",
+      isCore: true
+    };
+
+    // Realistic Demo Data for Instant Preview
+    function getDemoData() {
+      return {
+        projects: {
+          demo_p1: {
+            name: "Reels Downloader Pro",
+            type: "App",
+            url: "https://sagorremix999-netizen.github.io/reels-tool/",
+            status: "In Progress",
+            createdAt: Date.now() - 86400000
+          },
+          demo_p2: {
+            name: "Auto Prompt Poster Bot",
+            type: "Bot",
+            url: "https://t.me/ms_blue_zone_bot",
+            status: "Private",
+            createdAt: Date.now() - 172800000
+          }
+        },
+        posts: {
+          demo_post1: {
+            title: "Royal Saree Golden Hour Portrait",
+            imageUrl: "https://placehold.co/400x500/1e1e26/e60023?text=Royal+Saree+AI",
+            category: "girls",
+            prompt: "Ultra realistic cinematic portrait of an Indian girl wearing a royal red silk saree during golden hour, soft bokeh background, 8k DSLR photography.",
+            tip: "Upload a clear front-facing photo in Gemini for best facial match.",
+            likes: 42,
+            isNew: true,
+            isTrending: true,
+            createdAt: Date.now() - 3600000,
+            comments: {
+              c1: { author: "Ananya", text: "Worked amazingly in Gemini! Thanks!", reply: "Glad you liked it! More coming soon." }
+            }
+          },
+          demo_post2: {
+            title: "Cyberpunk Streetwear Neon Boy",
+            imageUrl: "https://placehold.co/400x500/1e1e26/3b82f6?text=Cyber+Neon+Boy",
+            category: "boys",
+            prompt: "Stylish young man in dark cyberpunk streetwear standing in rainy neon Tokyo alley, electric blue and red rim lighting, hyper-detailed.",
+            tip: "Works great with Bing Image Creator and Midjourney.",
+            likes: 28,
+            isNew: true,
+            isTrending: false,
+            createdAt: Date.now() - 7200000,
+            comments: {
+              c2: { author: "Rohan", text: "Can you make a bike rider version?" }
+            }
+          }
+        },
+        admins: {
+          "DemoCollabUID987654321": {
+            label: "Arjun (ms_ai_zone Editor)",
+            scope: "ms_ai_zone: Post & Reply Only",
+            addedAt: Date.now() - 5000000
+          }
+        }
+      };
+    }
+
+    // ==================== AUTHENTICATION ====================
+    if (auth) {
+      auth.onAuthStateChanged(user => {
+        if (isDemoMode) return;
+        if (user && user.uid === OWNER_UID) {
+          showAppShell(false);
+          attachLiveListeners();
+        } else {
+          if (user && user.uid !== OWNER_UID) {
+            auth.signOut();
+            showLoginError("Access Denied: Only ms_blue_zone Master Owner UID is allowed.");
+          }
+          showLoginScreen();
+        }
+      });
+    }
+
+    function handleOwnerLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPass").value;
+      const errBox = document.getElementById("loginError");
+      const btn = document.getElementById("signInBtn");
+
+      errBox.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Verifying Owner...";
+
+      auth.signInWithEmailAndPassword(email, pass)
+        .then(cred => {
+          if (cred.user.uid !== OWNER_UID) {
+            auth.signOut();
+            showLoginError("Unauthorized UID. Only ms_blue_zone Owner can access this hub.");
+          } else {
+            isDemoMode = false;
+            showToast("Welcome back, Master Owner!");
+          }
+        })
+        .catch(err => {
+          showLoginError(err.message);
+        })
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = "Sign In to Master Hub";
+        });
+    }
+
+    function showLoginError(msg) {
+      const errBox = document.getElementById("loginError");
+      errBox.textContent = msg;
+      errBox.classList.remove("hidden");
+    }
+
+    function enterDemoMode() {
+      isDemoMode = true;
+      state = getDemoData();
+      showAppShell(true);
+      renderAll();
+      showToast("Demo Mode active — test all tabs freely!");
+    }
+
+    function switchToLiveLogin() {
+      isDemoMode = false;
+      document.getElementById("demoBanner").classList.add("hidden");
+      showLoginScreen();
+    }
+
+    function handleLogout() {
+      if (isDemoMode) {
+        switchToLiveLogin();
+        showToast("Exited Demo Mode");
+      } else if (auth) {
+        auth.signOut().then(() => {
+          detachLiveListeners();
+          showLoginScreen();
+          showToast("Signed out safely");
+        });
+      }
+    }
+
+    function showLoginScreen() {
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("demoBanner").classList.add("hidden");
+    }
+
+    function showAppShell(demo) {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      document.getElementById("demoBanner").classList.toggle("hidden", !demo);
+      document.getElementById("headerStatus").textContent = demo
+        ? "Preview Mode (Local Sample Data)"
+        : "Connected to Firebase Live";
+    }
+
+    // ==================== LIVE FIREBASE LISTENERS ====================
+    function attachLiveListeners() {
+      if (liveListenersAttached || !db) return;
+      liveListenersAttached = true;
+
+      db.ref("projects").on("value", snap => {
+        state.projects = snap.val() || {};
+        renderAll();
+      });
+
+      db.ref("posts").on("value", snap => {
+        state.posts = snap.val() || {};
+        renderAll();
+      });
+
+      db.ref("global_admins").on("value", snap => {
+        state.admins = snap.val() || {};
+        renderAll();
+      });
+    }
+
+    function detachLiveListeners() {
+      if (!liveListenersAttached || !db) return;
+      db.ref("projects").off();
+      db.ref("posts").off();
+      db.ref("global_admins").off();
+      liveListenersAttached = false;
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-view").forEach(el => el.classList.add("hidden"));
+      document.getElementById("tab-" + tabName).classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.remove("text-blue-400");
+        btn.classList.add("text-[#9a9aa8]");
+      });
+      const activeBtn = document.getElementById("nav-" + tabName);
+      activeBtn.classList.remove("text-[#9a9aa8]");
+      activeBtn.classList.add("text-blue-400");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function switchAiSubTab(sub) {
+      const isNew = sub === "new";
+      document.getElementById("aiSubNew").classList.toggle("hidden", !isNew);
+      document.getElementById("aiSubManage").classList.toggle("hidden", isNew);
+
+      const newBtn = document.getElementById("subTabNewBtn");
+      const manageBtn = document.getElementById("subTabManageBtn");
+
+      if (isNew) {
+        newBtn.className = "py-2 text-xs font-bold btn-red";
+        manageBtn.className = "py-2 text-xs font-bold text-[#9a9aa8] hover:text-white chamfer-sm";
+      } else {
+        manageBtn.className = "py-2 text-xs font-bold btn-red";
+        newBtn.className = "py-2 text-xs font-bold text-[#9a9aa8] hover:text-white chamfer-sm";
+      }
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderAll() {
+      renderStatsAndHub();
+      renderProjects();
+      renderManagePosts();
+      renderAdmins();
+    }
+
+    function renderStatsAndHub() {
+      const projCount = Object.keys(state.projects).length + 1; // +1 for Core MS AI Zone
+      const postEntries = Object.values(state.posts);
+      const postCount = postEntries.length;
+      const totalLikes = postEntries.reduce((sum, p) => sum + (Number(p.likes) || 0), 0);
+      const adminCount = Object.keys(state.admins).length;
+
+      document.getElementById("statProjects").textContent = projCount;
+      document.getElementById("statPosts").textContent = postCount;
+      document.getElementById("statLikes").textContent = totalLikes;
+      document.getElementById("statAdmins").textContent = adminCount;
+
+      // Quick Launch Cards
+      const launchEl = document.getElementById("hubQuickLaunch");
+      const allProjects = [CORE_PROJECT, ...Object.entries(state.projects).map(([id, p]) => ({ id, ...p }))];
+
+      launchEl.innerHTML = allProjects.slice(0, 4).map(p => `
+        <div class="card-surface p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-white truncate">${esc(p.name)}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 chamfer-sm ${statusBadgeClass(p.status)}">${esc(p.status || "Live")}</span>
+            </div>
+            <div class="text-[11px] text-[#9a9aa8] truncate mt-0.5">${esc(p.type || "Website")} &bull; ${esc(p.url)}</div>
+          </div>
+          <a href="${esc(p.url)}" target="_blank" rel="noopener" class="btn-ghost px-3 py-1.5 text-xs text-blue-400 shrink-0">
+            Open &nearr;
+          </a>
+        </div>
+      `).join("");
+    }
+
+    function renderProjects() {
+      const list = document.getElementById("projectsList");
+      const items = [CORE_PROJECT, ...Object.entries(state.projects).map(([id, p]) => ({ id, ...p }))];
+
+      list.innerHTML = items.map(p => `
+        <div class="card-surface p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-bold text-sm text-white">${esc(p.name)}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 chamfer-sm bg-[#1e1e26] text-blue-300 border border-[#2a2a35]">${esc(p.type || "Website")}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 chamfer-sm ${statusBadgeClass(p.status)}">${esc(p.status || "Live")}</span>
+            </div>
+            <div class="text-[11px] text-[#9a9aa8] truncate mt-1">${esc(p.url)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="${esc(p.url)}" target="_blank" rel="noopener" class="btn-blue px-3 py-1.5 text-xs">Open</a>
+            ${p.isCore ? '' : `<button onclick="confirmRemoveProject('${esc(p.id)}', '${esc(p.name)}')" class="btn-ghost px-2.5 py-1.5 text-xs text-red-400 border-red-500/30">Remove</button>`}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderManagePosts() {
+      const list = document.getElementById("managePostsList");
+      const entries = Object.entries(state.posts).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+      if (!entries.length) {
+        list.innerHTML = `<div class="card-surface p-6 text-center text-xs text-[#9a9aa8]">No posts published on MS AI Zone yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = entries.map(([id, p]) => {
+        const comments = p.comments ? Object.entries(p.comments) : [];
+        const commentsHtml = comments.length
+          ? comments.map(([cid, c]) => `
+              <div class="card-surface-2 p-2.5 space-y-1.5 text-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="font-bold text-white">${esc(c.author || "Visitor")}:</span>
+                    <span class="text-[#d4d4df]">${esc(c.text)}</span>
+                  </div>
+                  <button onclick="confirmDeleteComment('${esc(id)}', '${esc(cid)}')" class="text-[10px] text-red-400 hover:underline shrink-0">Delete</button>
+                </div>
+                ${c.reply ? `<div class="pl-2.5 border-l-2 border-[#e60023] text-[11px] text-blue-300"><b>Admin Reply:</b> ${esc(c.reply)}</div>` : ""}
+                <div class="flex gap-1.5 pt-1">
+                  <input type="text" id="replyInput-${esc(id)}-${esc(cid)}" placeholder="Write admin reply..." class="input-dark py-1.5 text-[11px]" />
+                  <button onclick="handleReplyComment('${esc(id)}', '${esc(cid)}')" class="btn-blue px-2.5 py-1 text-[11px] shrink-0">Reply</button>
+                </div>
+              </div>
+            `).join("")
+          : `<div class="text-[11px] text-[#9a9aa8]">No comments on this post yet.</div>`;
+
+        return `
+          <div class="card-surface p-3.5 space-y-3">
+            <div class="flex items-center gap-3">
+              <img src="${esc(p.imageUrl)}" alt="${esc(p.title)}" class="w-14 h-14 object-cover bg-[#1e1e26] chamfer-sm shrink-0" onerror="this.src='https://placehold.co/100x100/1e1e26/9a9aa8?text=IMG'" />
+              <div class="flex-1 min-w-0">
+                <div class="font-bold text-sm text-white truncate">${esc(p.title || "Untitled Prompt")}</div>
+                <div class="flex items-center gap-2 text-[11px] text-[#9a9aa8] mt-0.5">
+                  <span class="uppercase">${esc(p.category || "all")}</span>
+                  <span>&bull;</span>
+                  <span class="text-[#e60023] font-semibold">&#10084; ${p.likes || 0}</span>
+                  <span>&bull;</span>
+                  <span>${comments.length} comments</span>
+                </div>
+              </div>
+              <button onclick="confirmDeletePost('${esc(id)}', '${esc(p.title)}')" class="btn-red px-2.5 py-1.5 text-[11px] shrink-0">Delete</button>
+            </div>
+
+            <!-- Expandable Comments Section -->
+            <details class="group">
+              <summary class="cursor-pointer text-xs font-semibold text-blue-400 select-none list-none flex items-center justify-between pt-2 border-t border-[#2a2a35]">
+                <span>Manage Comments (${comments.length})</span>
+                <span class="group-open:rotate-180 transition-transform">&#9662;</span>
+              </summary>
+              <div class="mt-2.5 space-y-2">
+                ${commentsHtml}
+              </div>
+            </details>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAdmins() {
+      const list = document.getElementById("adminsList");
+      const entries = Object.entries(state.admins);
+
+      if (!entries.length) {
+        list.innerHTML = `<div class="card-surface p-5 text-center text-xs text-[#9a9aa8]">No collab admins added yet. Only Master Owner has access.</div>`;
+        return;
+      }
+
+      list.innerHTML = entries.map(([uid, info]) => `
+        <div class="card-surface p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-white truncate">${esc(info.label || "Collab Admin")}</div>
+            <div class="text-[11px] text-emerald-400 mt-0.5">${esc(info.scope || "ms_ai_zone: Post & Reply Only")}</div>
+            <div class="text-[10px] text-[#9a9aa8] font-mono truncate mt-0.5">UID: ${esc(uid)}</div>
+          </div>
+          <button onclick="confirmRevokeAdmin('${esc(uid)}', '${esc(info.label || "Admin")}')" class="btn-red px-3 py-1.5 text-xs shrink-0">
+            Revoke
+          </button>
+        </div>
+      `).join("");
+    }
+
+    // ==================== CRUD ACTIONS (LIVE + DEMO) ====================
+    function handleAddProject(e) {
+      e.preventDefault();
+      const name = document.getElementById("projName").value.trim();
+      const type = document.getElementById("projType").value;
+      const url = document.getElementById("projUrl").value.trim();
+      const status = document.getElementById("projStatus").value;
+      if (!name || !url) return;
+
+      const payload = { name, type, url, status, createdAt: Date.now() };
+      if (isDemoMode) {
+        state.projects["demo_" + Date.now()] = payload;
+        renderAll();
+        e.target.reset();
+        showToast("Project added (Demo Mode)");
+      } else {
+        db.ref("projects").push(payload)
+          .then(() => {
+            e.target.reset();
+            showToast("Project saved to ms_blue_zone!");
+          })
+          .catch(err => showToast("Error: " + err.message, true));
+      }
+    }
+
+    function confirmRemoveProject(id, name) {
+      openConfirmModal("Remove Project", `Remove "${name}" from your Master Hub?`, () => {
+        if (isDemoMode) {
+          delete state.projects[id];
+          renderAll();
+          showToast("Project removed (Demo)");
+        } else {
+          db.ref("projects/" + id).remove()
+            .then(() => showToast("Project removed"))
+            .catch(err => showToast("Error: " + err.message, true));
+        }
+      });
+    }
+
+    function updateImagePreview(url) {
+      const wrap = document.getElementById("imgPreviewWrap");
+      const img = document.getElementById("imgPreview");
+      if (url && url.trim().startsWith("http")) {
+        img.src = url.trim();
+        wrap.classList.remove("hidden");
+      } else {
+        wrap.classList.add("hidden");
+      }
+    }
+
+    function handlePublishPost(e) {
+      e.preventDefault();
+      const title = document.getElementById("postTitle").value.trim();
+      const imageUrl = document.getElementById("postImgUrl").value.trim();
+      const category = document.getElementById("postCategory").value;
+      const prompt = document.getElementById("postPrompt").value.trim();
+      const tip = document.getElementById("postTip").value.trim();
+      const isNew = document.getElementById("postNew").checked;
+      const isTrending = document.getElementById("postTrend").checked;
+
+      const payload = {
+        title, imageUrl, category, prompt, tip,
+        isNew, isTrending, likes: 0, copies: 0,
+        authorRole: "owner", createdAt: Date.now()
+      };
+
+      if (isDemoMode) {
+        state.posts["demo_post_" + Date.now()] = payload;
+        renderAll();
+        e.target.reset();
+        document.getElementById("imgPreviewWrap").classList.add("hidden");
+        showToast("Published to MS AI Zone (Demo)");
+        switchAiSubTab("manage");
+      } else {
+        db.ref("posts").push(payload)
+          .then(() => {
+            e.target.reset();
+            document.getElementById("imgPreviewWrap").classList.add("hidden");
+            showToast("Published live to MS AI Zone!");
+            switchAiSubTab("manage");
+          })
+          .catch(err => showToast("Error: " + err.message, true));
+      }
+    }
+
+    function confirmDeletePost(postId, title) {
+      openConfirmModal("Delete Post", `Permanently delete "${title}" from MS AI Zone?`, () => {
+        if (isDemoMode) {
+          delete state.posts[postId];
+          renderAll();
+          showToast("Post deleted (Demo)");
+        } else {
+          db.ref("posts/" + postId).remove()
+            .then(() => showToast("Post deleted"))
+            .catch(err => showToast("Error: " + err.message, true));
+        }
+      });
+    }
+
+    function handleReplyComment(postId, commentId) {
+      const input = document.getElementById(`replyInput-${postId}-${commentId}`);
+      const replyText = input ? input.value.trim() : "";
+      if (!replyText) return showToast("Type a reply first", true);
+
+      if (isDemoMode) {
+        if (state.posts[postId]?.comments?.[commentId]) {
+          state.posts[postId].comments[commentId].reply = replyText;
+          renderAll();
+          showToast("Reply posted (Demo)");
+        }
+      } else {
+        db.ref(`posts/${postId}/comments/${commentId}/reply`).set(replyText)
+          .then(() => showToast("Reply saved!"))
+          .catch(err => showToast("Error: " + err.message, true));
+      }
+    }
+
+    function confirmDeleteComment(postId, commentId) {
+      openConfirmModal("Delete Comment", "Remove this comment permanently?", () => {
+        if (isDemoMode) {
+          if (state.posts[postId]?.comments) {
+            delete state.posts[postId].comments[commentId];
+            renderAll();
+            showToast("Comment deleted (Demo)");
+          }
+        } else {
+          db.ref(`posts/${postId}/comments/${commentId}`).remove()
+            .then(() => showToast("Comment deleted"))
+            .catch(err => showToast("Error: " + err.message, true));
+        }
+      });
+    }
+
+    function handleAddAdmin(e) {
+      e.preventDefault();
+      const uid = document.getElementById("adminUid").value.trim();
+      const label = document.getElementById("adminLabel").value.trim();
+      const scope = document.getElementById("adminScope").value;
+      if (!uid || !label) return;
+
+      const payload = { label, scope, role: "collab", addedAt: Date.now() };
+      if (isDemoMode) {
+        state.admins[uid] = payload;
+        renderAll();
+        e.target.reset();
+        showToast("Collab Admin granted (Demo)");
+      } else {
+        db.ref("global_admins/" + uid).set(payload)
+          .then(() => {
+            e.target.reset();
+            showToast("Collab Admin access granted!");
+          })
+          .catch(err => showToast("Error: " + err.message, true));
+      }
+    }
+
+    function confirmRevokeAdmin(uid, label) {
+      openConfirmModal("Revoke Access", `Revoke collab admin access for "${label}"?`, () => {
+        if (isDemoMode) {
+          delete state.admins[uid];
+          renderAll();
+          showToast("Access revoked (Demo)");
+        } else {
+          db.ref("global_admins/" + uid).remove()
+            .then(() => showToast("Collab access revoked"))
+            .catch(err => showToast("Error: " + err.message, true));
+        }
+      });
+    }
+
+    // ==================== HELPERS ====================
+    function statusBadgeClass(status) {
+      if (status === "Live") return "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+      if (status === "In Progress") return "bg-amber-500/20 text-amber-400 border border-amber-500/30";
+      return "bg-zinc-500/20 text-zinc-300 border border-zinc-500/30";
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function closeConfirmModal() {
+      document.getElementById("confirmModal").classList.add("hidden");
+      confirmCallback = null;
+    }
+
+    document.getElementById("confirmActionBtn").addEventListener("click", () => {
+      if (typeof confirmCallback === "function") confirmCallback();
+      closeConfirmModal();
+    });
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = `fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 text-xs font-bold text-white shadow-lg chamfer-sm whitespace-nowrap ${isError ? "bg-[#e60023]" : "bg-blue-600"}`;
+      t.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+  </script>
+</body>
+</html>
